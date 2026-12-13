@@ -2,6 +2,7 @@
 node_modules/
 dist/
 .astro/
+.direnv/
 
 # Agents
 .claude
