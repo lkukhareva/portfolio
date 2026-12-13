@@ -9,29 +9,10 @@ const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
 const pages = ['index.html', 'about.html', 'work.html', 'impressum.html'];
 const portfolioCopy = [
-  'Empathetic Designer: Meaningful Connections via Design',
   'Lizaveta Kukharava',
-  'I’m a UX designer based in Berlin.',
-  'I speak English, Russian, German, Belarusian, and Polish',
-  'Lizaveta is tactful in communicating with clients and colleagues',
-  'She displayed strong professionalism, patience with others and',
-  'Liza was a pleasure to work with',
+  'UX designer in Berlin',
   'About me',
-  'What I bring to the table',
-  'Known for my easy-going nature, non-confrontational attitude, and can-do',
-  'Communication',
-  'Active Listening',
-  'Attention to Detail',
-  'Problem Solving',
-  'Presentation Skills',
-  'UX Research',
-  'Wireframing & Prototyping',
-  'Content Design',
-  'Coding Basics',
-  'Analytical Thinking',
-  'Growth and improvement',
-  'Empathy and communication',
-  'Going the extra mile',
+  'I taught languages and led a team in IT before I found my way to UX.',
   'contact@lizavetakuk.com',
   'Recent projects',
   'International Fashion Show website',
@@ -42,7 +23,6 @@ const portfolioCopy = [
   'How I created a niche weather app, making days on the water safe and fun.',
   'Rapuha brand identity',
   'How I created a visual identity for a dev team, helping it stand out and present its values.',
-  'Feedback from colleagues and clients',
 ];
 const behance = [
   'https://www.behance.net/gallery/216457395/International-Fashion-Show-Website-Redesign',
@@ -51,17 +31,11 @@ const behance = [
   'https://www.behance.net/gallery/170639797/Rapuha-Brand-Design',
 ];
 const portfolioImages = [
-  'assets/section-arrow.svg',
   'IFDwork.webp',
   'Hopappwork.webp',
   'Cloud9work.webp',
   'Rapuhawork.webp',
-  'assets/section-arrow.svg',
   'profile.webp',
-  'assets/section-arrow.svg',
-  'classroom.webp',
-  'andersenoffice.jpg',
-  'Laptop.webp',
 ];
 
 function pageText(html) {
@@ -128,11 +102,11 @@ test('index.html is one scrolling portfolio with hash navigation', () => {
 
   const headings = [...html.matchAll(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map(([, level, content]) => [level, content.replace(/<[^>]+>/g, '').trim()]);
   assert.deepEqual(headings.filter(([level]) => level === '1'), [['1', 'Lizaveta Kukharava']]);
-  assert.ok(headings.some(([level, content]) => level === '2' && content === 'What I bring to the table'));
+  assert.ok(headings.some(([level, content]) => level === '2' && content === 'About me'));
   // Each section the nav names opens with a visible heading.
   for (const id of ['work', 'about']) {
     const section = html.match(new RegExp(`<section\\b[^>]*id="${id}"[\\s\\S]*?</section>`))[0];
-    assert.match(section, /^<section\b[^>]*>\s*<div class="section-label">\s*<h2>/, `${id} opens with its label`);
+    assert.match(section, /^<section\b[^>]*>\s*<div class="lobby">[\s\S]*?<div class="identity">\s*<h2>/, `${id} opens with its label`);
   }
   assert.ok(headings.some(([level, content]) => level === '2' && content === 'Recent projects'));
   const projectTitles = [...html.matchAll(/<h3 class="project-title"[^>]*>([^<]+)<\/h3>/g)].map(([, title]) => title);

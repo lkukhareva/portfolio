@@ -15,122 +15,86 @@ function link(href) {
   };
 }
 
-function start({ width, height, rects = {} }) {
-  const observers = [];
+function start(width = 1280, height = 800, motion = true) {
   const listeners = {};
-  class IntersectionObserver {
-    constructor(callback, options) {
-      this.callback = callback;
-      this.rootMargin = options.rootMargin;
-      this.targets = [];
-      observers.push(this);
-    }
-    observe(target) { this.targets.push(target); }
-    disconnect() { this.disconnected = true; }
-  }
-  const boxes = {
-    home: { top: 0, bottom: 500 },
-    about: { top: 500, bottom: 1200 },
-    work: { top: 1200, bottom: 2000 },
-    ...rects,
-  };
-  const sections = Object.fromEntries(['home', 'about', 'work'].map(id => [id, {
-    id,
-    getBoundingClientRect: () => boxes[id],
-  }]));
-  const links = [link('./#home'), link('./#about'), link('./#work')];
+  const links = ['home', 'work', 'about'].map(id => link('./#' + id));
+  const tops = { home: 0, work: 1600, about: 5200 };
+  const styles = { home: {}, work: {}, about: {} };
+  let scroll = 0;
+  let frame;
   const document = {
-    querySelector: selector => selector === 'nav[aria-label="Primary"]'
-      ? { querySelectorAll: () => links }
-      : null,
-    getElementById: id => sections[id] ?? null,
+    documentElement: { classList: { add() {} } },
+    querySelector: () => ({ querySelectorAll: () => links }),
+    getElementById: id => ({
+      getBoundingClientRect: () => ({ top: tops[id] - scroll }),
+      style: { setProperty: (key, value) => { styles[id][key] = value; } },
+    }),
   };
   const window = {
+    matchMedia: () => ({ matches: motion, addEventListener() {} }),
     innerWidth: width,
     innerHeight: height,
-    IntersectionObserver,
     addEventListener: (type, fn) => { listeners[type] = fn; },
+    requestAnimationFrame: fn => { frame = fn; return 1; },
   };
-  vm.runInNewContext(source, { document, window, IntersectionObserver });
-  return { observers, listeners, links, window };
+  vm.runInNewContext(source, { document, window });
+  return {
+    active: () => links.filter(a => a.current === 'true').map(a => a.getAttribute('href')),
+    styles,
+    scroll(y) { scroll = y; listeners.scroll(); frame(); },
+    resize(h) { window.innerHeight = h; listeners.resize(); frame(); },
+  };
 }
 
-function bandHeight(margin, height) {
-  assert.doesNotMatch(margin, /%/, margin);
-  const [top, , bottom] = margin.split(/\s+/).map(part => Math.abs(Number.parseFloat(part)));
-  return height - top - bottom;
-}
-
-test('observation band uses viewport height and cannot collapse on a wide screen', () => {
-  const wide = start({ width: 1440, height: 800 });
-  const wider = start({ width: 2000, height: 800 });
-  assert.equal(wide.observers.length, 1);
-  assert.equal(wide.observers[0].rootMargin, wider.observers[0].rootMargin);
-  assert.ok(bandHeight(wide.observers[0].rootMargin, 800) > 0);
-
-  const short = start({ width: 1440, height: 120 });
-  assert.ok(bandHeight(short.observers[0].rootMargin, 120) > 0);
+test('each ride enters the cabin, switches floors inside, and exits in reverse', () => {
+  const page = start();
+  for (const [from, to, start] of [['home', 'work', 0], ['work', 'about', 3600]]) {
+    const departing = page.styles[from];
+    const arriving = page.styles[to];
+    page.scroll(start);
+    assert.deepEqual(page.active(), ['./#' + from]);
+    assert.equal(Number(departing['--open']), 0);
+    page.scroll(start + 200);
+    assert.ok(departing['--open'] > 0 && departing['--open'] < 1);
+    assert.equal(Number(departing['--enter']), 0);
+    page.scroll(start + 600);
+    assert.equal(Number(departing['--open']), 1);
+    const mid = departing['--enter'];
+    assert.ok(mid > 0 && mid < 1);
+    page.scroll(start + 800);
+    assert.deepEqual(page.active(), ['./#' + to]);
+    assert.equal(Number(arriving['--enter']), 1);
+    page.scroll(start + 1000);
+    assert.equal(arriving['--enter'], mid);
+    assert.equal(Number(arriving['--open']), 1);
+    page.scroll(start + 1600);
+    assert.equal(Number(arriving['--open']), 0);
+    page.scroll(start + 600);
+    assert.equal(departing['--enter'], mid);
+    assert.deepEqual(page.active(), ['./#' + from]);
+  }
 });
 
-test('resize rebuilds the band from the new viewport height', () => {
-  const page = start({ width: 1440, height: 800 });
-  const first = page.observers[0];
-  page.window.innerHeight = 500;
-  page.listeners.resize();
-  assert.equal(first.disconnected, true);
-  assert.equal(page.observers.length, 2);
-  assert.notEqual(page.observers[1].rootMargin, first.rootMargin);
-  assert.ok(bandHeight(page.observers[1].rootMargin, 500) > 0);
+test('reading projects leaves the elevator at rest', () => {
+  const page = start();
+  page.scroll(2600);
+  assert.deepEqual(page.active(), ['./#work']);
+  assert.equal(Number(page.styles.work['--travel']), 0);
 });
 
-test('the visible section is current, and the previous section is cleared', () => {
-  const page = start({ width: 1280, height: 800 });
-  const observer = page.observers[0];
-  const entry = (id, isIntersecting) => ({ target: { id }, isIntersecting });
-
-  observer.callback([entry('home', true)]);
-  assert.equal(page.links[0].current, 'true');
-  assert.equal(page.links[1].current, undefined);
-  assert.equal(page.links[2].current, undefined);
-
-  observer.callback([entry('home', false), entry('about', true)]);
-  assert.equal(page.links[0].current, undefined);
-  assert.equal(page.links[1].current, 'true');
-  assert.equal(page.links[2].current, undefined);
+test('the handoff follows viewport height, including after resize', () => {
+  const page = start(2000, 120);
+  page.scroll(1100);
+  assert.deepEqual(page.active(), ['./#home']);
+  page.resize(800);
+  assert.deepEqual(page.active(), ['./#work']);
 });
 
-test('an anchor landing on the activation line selects the section that reached it', () => {
-  const page = start({
-    width: 1440,
-    height: 800,
-    rects: {
-      home: { top: 0, bottom: 96 },
-      about: { top: 96, bottom: 900 },
-      work: { top: 900, bottom: 1800 },
-    },
-  });
-  page.observers[0].callback([
-    { target: { id: 'home' }, isIntersecting: true },
-    { target: { id: 'about' }, isIntersecting: true },
-  ]);
-  assert.equal(page.links[0].current, undefined);
-  assert.equal(page.links[1].current, 'true');
-  assert.equal(page.links[2].current, undefined);
-});
-
-test('a later section still below the activation line does not become current', () => {
-  const page = start({
-    width: 1440,
-    height: 800,
-    rects: {
-      home: { top: -200, bottom: 400 },
-      about: { top: 400, bottom: 900 },
-    },
-  });
-  page.observers[0].callback([
-    { target: { id: 'home' }, isIntersecting: true },
-    { target: { id: 'about' }, isIntersecting: true },
-  ]);
-  assert.equal(page.links[0].current, 'true');
-  assert.equal(page.links[1].current, undefined);
+test('reduced motion tracks the visible floor without starting a ride', () => {
+  const page = start(1280, 800, false);
+  page.scroll(800);
+  assert.deepEqual(page.active(), ['./#home']);
+  page.scroll(1600);
+  assert.deepEqual(page.active(), ['./#work']);
+  assert.equal(page.styles.work['--enter'], undefined);
 });

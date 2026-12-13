@@ -5,13 +5,13 @@
 
 .legal h1,
 .legal h2 {
-  color: var(--lime);
+  color: var(--amber);
   font-family: var(--display);
   font-weight: 400;
 }
 
 .legal h1 {
-  font-size: 56px;
+  font-size: clamp(40px, 8vw, 56px);
 }
 
 .legal h2 {

@@ -1,7 +1,8 @@
-<section id="home" class="hero container" aria-label="Home">
-  <!-- Decorative wordmark; the heading below carries the full name. -->
-  <div class="hero-stage">
-    <!-- Greetings cycle in CSS; each word keeps its language for screen readers. -->
+---
+import Landing from './Landing.astro';
+---
+<section id="home" class="hero" aria-label="Home">
+  <Landing href="./#work" label="See my work">
     <p class="hero-bubble">
       <span lang="en">Hello</span>
       <span lang="ru">Привет</span>
@@ -9,24 +10,9 @@
       <span lang="be">Вітаю</span>
       <span lang="pl">Cześć</span>
     </p>
-    <p class="hero-wordmark" aria-hidden="true">LiKUK</p>
-    <span class="hero-sphere" aria-hidden="true"></span>
-  </div>
-  <div class="hero-intro">
-    <h1 class="hero-name">Lizaveta Kukharava</h1>
-    <p class="hero-tagline">Empathetic Designer: Meaningful Connections via Design</p>
-    <a class="hero-work-link" href="./#work">See my work&nbsp;<span aria-hidden="true">↓</span></a>
-    <div class="hero-text">
-      <p>
-        I’m a UX designer based in Berlin. I studied language teaching, then
-        grew from customer acquisition to team lead at an IT company. Both
-        taught me to listen closely and explain clearly, and that’s where my
-        design starts.
-      </p>
-      <p>
-        I speak English, Russian, German, Belarusian, and Polish, and I’m
-        always keen to learn and collaborate.
-      </p>
+    <div class="hero-intro">
+      <h1 class="hero-name">Lizaveta Kukharava</h1>
+      <p class="hero-tagline">UX designer in Berlin</p>
     </div>
-  </div>
+  </Landing>
 </section>

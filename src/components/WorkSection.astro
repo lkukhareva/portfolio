@@ -1,22 +1,26 @@
 ---
+import Landing from './Landing.astro';
 import ProjectCard from './ProjectCard.astro';
 import { projects } from '../data/projects';
 
 const ordered = (['fashion', 'hop', 'cloud', 'rapuha'] as const).map((key) => [key, projects[key]] as const);
 ---
 
-<section id="work" class="work container" aria-label="Work">
-  <div class="section-label">
+<section id="work" class="work" aria-label="Work">
+  <Landing href="#projects" label="View projects">
     <h2>Recent projects</h2>
-    <img src="assets/section-arrow.svg" alt="">
-  </div>
-  <div class="project-grid">
-    {ordered.map(([key, project], index) => (
-      <ProjectCard project={project} id={`project-${key}`} loading={index < 2 ? undefined : 'lazy'} />
-    ))}
-  </div>
+  </Landing>
+  <div class="floor-details" id="projects">
+    <div class="container">
+      <div class="project-grid">
+        {ordered.map(([key, project], index) => (
+          <ProjectCard project={project} id={`project-${key}`} loading={index < 2 ? undefined : 'lazy'} />
+        ))}
+      </div>
 
-  <p class="work-contact">
-    Reach out to <a href="mailto:contact@lizavetakuk.com">contact@<wbr>lizavetakuk.com</a> to&nbsp;team&nbsp;up and transform your challenges into wins.
-  </p>
+      <p class="work-contact">
+        Get in touch<br><a href="mailto:contact@lizavetakuk.com">contact@<wbr>lizavetakuk.com</a>
+      </p>
+    </div>
+  </div>
 </section>

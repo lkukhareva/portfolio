@@ -1,0 +1,16 @@
+---
+interface Props {
+  href: string;
+  label: string;
+}
+const { href, label } = Astro.props;
+---
+<div class="lobby">
+  <div class="scene" aria-hidden="true">
+    <div class="cabin"></div>
+  </div>
+  <div class="identity">
+    <slot />
+  </div>
+  <a class="hero-work-link" href={href}>{label}&nbsp;<span aria-hidden="true">↓</span></a>
+</div>
